@@ -55,4 +55,4 @@ class Door(http.server.BaseHTTPRequestHandler):
         pass
 
 
-http.server.ThreadingHTTPServer(("127.0.0.1", 8880), Door).serve_forever()
+http.server.ThreadingHTTPServer(("0.0.0.0", 8880), Door).serve_forever()

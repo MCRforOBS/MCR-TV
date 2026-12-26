@@ -8,8 +8,7 @@ hlsAlwaysRemux: true
 hlsVariant: mpegts
 hlsSegmentCount: 7
 hlsSegmentDuration: 2s
-srt: true
-srtAddress: 127.0.0.1:8890
+srt: false
 webrtc: true
 webrtcAddress: 127.0.0.1:8889
 webrtcLocalUDPAddress: :8189
@@ -17,4 +16,9 @@ webrtcLocalTCPAddress: ''
 webrtcIPsFromInterfaces: true
 webrtcICEServers2: []
 paths:
+  # Over UDP, because Homebrew's FFmpeg has no SRT; the stream is the same.
+  screen-lobby:
+    source: udp+mpegts://127.0.0.1:9001
+  screen-overflow:
+    source: udp+mpegts://127.0.0.1:9002
   all_others:

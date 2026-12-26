@@ -54,11 +54,13 @@ jobs:
           python3 tools/fake_studio.py > door.log 2>&1 &
           sleep 2
           # The same shape Omni sends: H.264 with the sound as AAC and Opus.
+          PORT=9001
           for id in lobby overflow; do
             ffmpeg -loglevel error -re -f lavfi -i testsrc=size=1280x720:rate=30 -f lavfi -i sine=440:r=48000 \
               -map 0:v -map 1:a -map 1:a -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 30 -bf 0 -b:v 3M \
               -c:a:0 aac -c:a:1 libopus -b:a:1 128k -ac 2 -f mpegts \
-              "srt://127.0.0.1:8890?streamid=publish:screen-$id&pkt_size=1316" > "send-$id.log" 2>&1 &
+              "udp://127.0.0.1:$PORT?pkt_size=1316" > "send-$id.log" 2>&1 &
+            PORT=$((PORT + 1))
           done
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
@@ -73,11 +75,15 @@ jobs:
             fi
           }
           shot() { xcrun simctl io "$UDID" screenshot "screens/$1.png"; }
-          S='"tv":"ci000000","studio":{"id":"","name":"Riverside Studio","host":"127.0.0.1"}'
+          # This Mac's own address, as a TV would use, not localhost.
+          IP=$(ipconfig getifaddr en0 || echo 127.0.0.1); echo "studio at $IP"
+          S="\"tv\":\"ci000000\",\"studio\":{\"id\":\"\",\"name\":\"Riverside Studio\",\"host\":\"$IP\"}"
           open_app ""; sleep 8; shot 1-find
-          open_app "{$S}"; sleep 8; shot 2-screens
+          for n in a b c; do open_app "{$S}"; sleep 7; shot "2-screens-$n"; done
           open_app "{$S,\"screen\":{\"id\":\"lobby\",\"name\":\"Lobby TV\",\"on\":true}}"; sleep 10; shot 3-live; sleep 3; shot 4-live-later
           open_app "{$S,\"screen\":{\"id\":\"overflow\",\"name\":\"Overflow hall\",\"on\":true}}"; sleep 25; shot 5-steady; sleep 3; shot 6-steady-later
+          mkdir -p crashes; find ~/Library/Logs/DiagnosticReports -name "MCRTV*" -exec cp {} crashes/ \; || true
+          xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'process == "MCRTV" OR (process == "runningboardd" AND eventMessage CONTAINS "app.mcrsuite.tv")' > app.log 2>&1 || true
           echo "--- door"; cat door.log
           echo "--- media"; grep -v "HLS.*segment" mtx.log | tail -40
           echo "--- senders"; cat send-*.log
@@ -87,6 +93,8 @@ jobs:
           name: tvos-build
           path: |
             build.log
+            app.log
+            crashes
             screens
           retention-days: 7
 
