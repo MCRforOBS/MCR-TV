@@ -1,0 +1,20 @@
+# MediaMTX set up like MCR | Core's, for the Mac build's play test only.
+rtsp: false
+rtmp: false
+moq: false
+hls: true
+hlsAddress: :8888
+hlsAlwaysRemux: true
+hlsVariant: mpegts
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+srt: true
+srtAddress: 127.0.0.1:8890
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ''
+webrtcIPsFromInterfaces: true
+webrtcICEServers2: []
+paths:
+  all_others:
