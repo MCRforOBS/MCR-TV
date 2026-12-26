@@ -1,0 +1,24 @@
+# MediaMTX set up like MCR | Core's, for the Mac build's play test only.
+rtsp: false
+rtmp: false
+moq: false
+hls: true
+hlsAddress: :8888
+hlsAlwaysRemux: true
+hlsVariant: mpegts
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+srt: false
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ''
+webrtcIPsFromInterfaces: true
+webrtcICEServers2: []
+paths:
+  # Over UDP, because Homebrew's FFmpeg has no SRT; the stream is the same.
+  screen-lobby:
+    source: udp+mpegts://127.0.0.1:9001
+  screen-overflow:
+    source: udp+mpegts://127.0.0.1:9002
+  all_others:

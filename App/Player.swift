@@ -59,7 +59,7 @@ final class Player: ObservableObject {
             way = nil
             if case .start(let which) = d, let studio {
                 let mine = attempt
-                let next: any Way = which == .live ? LiveWay() : SteadyWay()
+                let next: any Way = which == .live ? LiveWay(anyRoad: watch.anyRoad) : SteadyWay()
                 next.picture = { [weak self] in
                     guard let self, self.attempt == mine else { return }
                     self.watch.picture(self.now)

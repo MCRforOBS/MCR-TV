@@ -21,8 +21,8 @@ in the MCR-Manager repo: `docs/DESIGN.md` §13.1 ("MCR | TV"), §7.3 for Core,
   minutes after someone presses "Let TVs find this studio" in Omni
   (DESIGN.md §10.8); the TV remembers the studio by Core's ID and follows it
   to a new address. Typing the address is the way out, not the way in.
-- Low delay first (WebRTC, picture and Opus sound), HLS only after two
-  failed tries. What to do when is decided in `Kit/.../Watch.swift` (no I/O,
+- Low delay first (WebRTC, picture and Opus sound; UDP only, then TCP too),
+  HLS only after two failed tries. What to do when is decided in `Kit/.../Watch.swift` (no I/O,
   unit tested); the app only carries it out.
 - Never a frozen picture: when it isn't playing, the picture is hidden and
   the screen says why. It never gives up trying.

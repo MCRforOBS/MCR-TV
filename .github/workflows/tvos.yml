@@ -41,30 +41,60 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || {
               grep -E "error:" build.log | sort -u | head -60; exit 1; }
           grep -E "/App/.*warning:" build.log | sort -u | head -40 || true
-      - name: Screenshots
+      - name: Screenshots, and play a moving picture
         run: |
-          mkdir -p screens
-          python3 tools/fake_studio.py &
+          mkdir -p screens "$RUNNER_TEMP/mtx"
+          brew list ffmpeg >/dev/null 2>&1 || brew install -q ffmpeg
+          V=v1.21.4; F=mediamtx_${V}_darwin_arm64.tar.gz
+          (cd "$RUNNER_TEMP/mtx"
+           curl -fsSLO "https://github.com/bluenviron/mediamtx/releases/download/$V/$F"
+           curl -fsSL "https://github.com/bluenviron/mediamtx/releases/download/$V/checksums.sha256" | grep " \*\?$F" | shasum -a 256 -c
+           tar xzf "$F" mediamtx)
+          "$RUNNER_TEMP/mtx/mediamtx" tools/mediamtx.yml > mtx.log 2>&1 &
+          python3 tools/fake_studio.py > door.log 2>&1 &
+          sleep 2
+          # The same shape Omni sends: H.264 with the sound as AAC and Opus.
+          PORT=9001
+          for id in lobby overflow; do
+            ffmpeg -loglevel error -re -f lavfi -i testsrc=size=1280x720:rate=30 -f lavfi -i sine=440:r=48000 \
+              -map 0:v -map 1:a -map 1:a -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 30 -bf 0 -b:v 3M \
+              -c:a:0 aac -c:a:1 libopus -b:a:1 128k -ac 2 -f mpegts \
+              "udp://127.0.0.1:$PORT?pkt_size=1316" > "send-$id.log" 2>&1 &
+            PORT=$((PORT + 1))
+          done
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name "MCRTV.app" -maxdepth 3 | head -1)
           xcrun simctl install "$UDID" "$APP"
-          shot() {
-            xcrun simctl launch --terminate-running-process "$UDID" app.mcrsuite.tv
-            sleep 8
-            xcrun simctl io "$UDID" screenshot "screens/$1.png"
+          # What the TV would have remembered, given as a launch argument.
+          open_app() {
+            if [ -n "$1" ]; then
+              xcrun simctl launch --terminate-running-process "$UDID" app.mcrsuite.tv -remembered "<$(printf '%s' "$1" | xxd -p | tr -d '\n')>"
+            else
+              xcrun simctl launch --terminate-running-process "$UDID" app.mcrsuite.tv
+            fi
           }
-          shot 1-find
-          xcrun simctl terminate "$UDID" app.mcrsuite.tv || true
-          HEX=$(printf '%s' '{"tv":"ci000000","studio":{"id":"","name":"Riverside","host":"127.0.0.1"}}' | xxd -p | tr -d '\n')
-          xcrun simctl spawn "$UDID" defaults write app.mcrsuite.tv remembered -data "$HEX"
-          shot 2-screens
+          shot() { xcrun simctl io "$UDID" screenshot "screens/$1.png"; }
+          # This Mac's own address, as a TV would use, not localhost.
+          IP=$(ipconfig getifaddr en0 || echo 127.0.0.1); echo "studio at $IP"
+          S="\"tv\":\"ci000000\",\"studio\":{\"id\":\"\",\"name\":\"Riverside Studio\",\"host\":\"$IP\"}"
+          open_app ""; sleep 8; shot 1-find
+          open_app "{$S}"; sleep 8; shot 2-screens
+          open_app "{$S,\"screen\":{\"id\":\"lobby\",\"name\":\"Lobby TV\",\"on\":true}}"; sleep 10; shot 3-live; sleep 3; shot 4-live-later
+          open_app "{$S,\"screen\":{\"id\":\"overflow\",\"name\":\"Overflow hall\",\"on\":true}}"; sleep 45; shot 5-steady; sleep 3; shot 6-steady-later
+          mkdir -p crashes; find ~/Library/Logs/DiagnosticReports -name "MCRTV*" -exec cp {} crashes/ \; || true
+          xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'process == "MCRTV" OR (process == "runningboardd" AND eventMessage CONTAINS "app.mcrsuite.tv")' > app.log 2>&1 || true
+          echo "--- door"; cat door.log
+          echo "--- media"; grep -v "HLS.*segment" mtx.log | tail -40
+          echo "--- senders"; cat send-*.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tvos-build
           path: |
             build.log
+            app.log
+            crashes
             screens
           retention-days: 7
 
