@@ -1,6 +1,7 @@
 """A pretend MCR | Core for the Mac build: lists screens, and passes a TV's
 offer on to a MediaMTX on this computer the way Core does. The screen
-"overflow" refuses low delay, so the steady stream gets tried too."""
+"overflow" loses both sides' addresses, like a network that blocks low delay,
+so the steady stream gets tried too."""
 import http.server
 import json
 import urllib.error
@@ -19,6 +20,10 @@ LIST = {
 }
 
 
+def no_way(sdp):
+    return b"".join(x for x in sdp.splitlines(True) if not x.startswith(b"a=candidate"))
+
+
 class Door(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/screens.json":
@@ -29,8 +34,9 @@ class Door(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         offer = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         _, screen, *_ = self.path.split("/")
-        if screen == "overflow":
-            return self.reply(503)
+        blocked = screen == "overflow"
+        if blocked:
+            offer = no_way(offer)
         ask = urllib.request.Request(
             f"http://127.0.0.1:8889/screen-{screen}/whep",
             data=offer,
@@ -38,7 +44,7 @@ class Door(http.server.BaseHTTPRequestHandler):
         )
         try:
             with urllib.request.urlopen(ask, timeout=5) as r:
-                self.reply(201, r.read())
+                self.reply(201, no_way(r.read()) if blocked else r.read())
         except urllib.error.HTTPError as e:
             self.reply(e.code)
         except OSError:

@@ -116,6 +116,27 @@ final class KitTests: XCTestCase {
         XCTAssertEqual(next(&w, from: late, within: 6)!.1, [.start(.live)])
     }
 
+    func testOnlyTheSecondTryMayUseTCP() {
+        var w = Watch()
+        _ = w.begin(0)
+        XCTAssertFalse(w.anyRoad)
+        _ = w.tick(8)
+        XCTAssertTrue(w.anyRoad)
+        XCTAssertEqual(w.tick(9.5), [.start(.live)])
+        w.picture(10)
+        XCTAssertFalse(w.anyRoad)
+    }
+
+    func testAStudioStartingUpStaysOnLowDelay() {
+        var w = Watch()
+        _ = w.begin(0)
+        for t in stride(from: 1.0, to: 100, by: 10) {
+            _ = w.failed(.noAnswer, t)
+            XCTAssertEqual(w.showing, .lost)
+            XCTAssertEqual(w.tick(t + 6), [.start(.live)])
+        }
+    }
+
     func testAScreenThatIsntSentWaitsAndNeverGivesUp() {
         var w = Watch()
         var t = 0.0

@@ -45,6 +45,11 @@ public struct Watch: Equatable, Sendable {
     public private(set) var showing: Showing = .connecting
     public private(set) var way: Way = .live
 
+    /// The first low-delay try takes only the quickest road (UDP), which
+    /// drops a late picture instead of waiting for it. The next one may
+    /// also use TCP, for networks that block UDP.
+    public var anyRoad: Bool { liveFailures > 0 }
+
     private var running = false
     private var began: Double = 0
     private var lastPicture: Double?
@@ -90,6 +95,8 @@ public struct Watch: Equatable, Sendable {
         lastPicture = nil
         switch why {
         case .notSending: showing = .waiting
+        // Also a studio that's starting up and answers "not yet". The steady
+        // stream wouldn't help there, and would leave the TV seconds behind.
         case .noAnswer: showing = .lost
         case .broke:
             showing = .connecting

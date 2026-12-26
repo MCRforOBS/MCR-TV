@@ -27,6 +27,12 @@ final class LiveWay: NSObject, Way {
     private var track: LKRTCVideoTrack?
     private var gathered: CheckedContinuation<Void, Never>?
     private var stopped = false
+    private let anyRoad: Bool
+
+    init(anyRoad: Bool) {
+        self.anyRoad = anyRoad
+        super.init()
+    }
 
     func start(_ studio: Studio, _ screen: String, in view: UIView) {
         surface.videoContentMode = .scaleAspectFit
@@ -43,6 +49,7 @@ final class LiveWay: NSObject, Way {
         c.bundlePolicy = .maxBundle
         // The studio is on this network: no outside servers are asked.
         c.iceServers = []
+        c.tcpCandidatePolicy = anyRoad ? .enabled : .disabled
         let none = LKRTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         guard let pc = Self.factory.peerConnection(with: c, constraints: none, delegate: self) else {
             return fail(.broke)

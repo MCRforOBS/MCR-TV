@@ -33,7 +33,11 @@ struct ScreensView: View {
             } else if !model.lost {
                 ProgressView().frame(minHeight: 92)
             }
-            Button("Another studio") { model.changeStudio() }.buttonStyle(RowStyle()).padding(.top, 36)
+            // Only once there's something above it: the first row there is gets
+            // the focus, and that should be a screen.
+            if model.list != nil || model.lost {
+                Button("Another studio") { model.changeStudio() }.buttonStyle(RowStyle()).padding(.top, 36)
+            }
         }
     }
 }

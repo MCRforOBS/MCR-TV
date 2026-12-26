@@ -79,9 +79,9 @@ jobs:
           IP=$(ipconfig getifaddr en0 || echo 127.0.0.1); echo "studio at $IP"
           S="\"tv\":\"ci000000\",\"studio\":{\"id\":\"\",\"name\":\"Riverside Studio\",\"host\":\"$IP\"}"
           open_app ""; sleep 8; shot 1-find
-          for n in a b c; do open_app "{$S}"; sleep 7; shot "2-screens-$n"; done
+          open_app "{$S}"; sleep 8; shot 2-screens
           open_app "{$S,\"screen\":{\"id\":\"lobby\",\"name\":\"Lobby TV\",\"on\":true}}"; sleep 10; shot 3-live; sleep 3; shot 4-live-later
-          open_app "{$S,\"screen\":{\"id\":\"overflow\",\"name\":\"Overflow hall\",\"on\":true}}"; sleep 25; shot 5-steady; sleep 3; shot 6-steady-later
+          open_app "{$S,\"screen\":{\"id\":\"overflow\",\"name\":\"Overflow hall\",\"on\":true}}"; sleep 45; shot 5-steady; sleep 3; shot 6-steady-later
           mkdir -p crashes; find ~/Library/Logs/DiagnosticReports -name "MCRTV*" -exec cp {} crashes/ \; || true
           xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'process == "MCRTV" OR (process == "runningboardd" AND eventMessage CONTAINS "app.mcrsuite.tv")' > app.log 2>&1 || true
           echo "--- door"; cat door.log
