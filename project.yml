@@ -1,0 +1,69 @@
+# XcodeGen spec: makes MCRTV.xcodeproj with `xcodegen generate`.
+name: MCRTV
+options:
+  bundleIdPrefix: app.mcrsuite
+  deploymentTarget:
+    tvOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  MCRTVKit:
+    path: Kit
+  # WebRTC as LiveKit builds it (WebRTC is BSD-3-Clause, the packaging MIT);
+  # it has a tvOS version, the plain one doesn't.
+  LiveKitWebRTC:
+    url: https://github.com/livekit/webrtc-xcframework
+    exactVersion: 150.7871.10
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  MCRTV:
+    type: application
+    platform: tvOS
+    sources: [App]
+    dependencies:
+      - package: MCRTVKit
+      - package: LiveKitWebRTC
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.mcrsuite.tv
+        PRODUCT_NAME: MCRTV
+        TARGETED_DEVICE_FAMILY: "3"
+        ASSETCATALOG_COMPILER_APPICON_NAME: Brand
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: MCR | TV
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.video
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        NSLocalNetworkUsageDescription: MCR | TV finds your studio on this network and plays its screens.
+        NSBonjourServices: [_mcr-tv._tcp]
+        # Studios are on this network and answer without a web certificate.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsForMedia: true
+        # The video library can use these; this app never does. Apple asks
+        # for the texts anyway.
+        NSMicrophoneUsageDescription: MCR | TV only plays. It never records sound.
+        NSCameraUsageDescription: MCR | TV only plays. It never uses a camera.
+
+schemes:
+  MCRTV:
+    build:
+      targets:
+        MCRTV: all
+    archive:
+      config: Release

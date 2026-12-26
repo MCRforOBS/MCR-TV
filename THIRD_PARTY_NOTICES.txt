@@ -1,0 +1,6 @@
+MCR | TV uses:
+
+WebRTC (https://webrtc.org), BSD-3-Clause, Copyright (c) 2011 The WebRTC project authors.
+Built and packaged by LiveKit (https://github.com/livekit/webrtc-xcframework),
+MIT, Copyright (c) 2021 WebRTC SDKs. The full texts, with those of the
+libraries inside WebRTC, are in that package's LICENSE files.
