@@ -125,10 +125,12 @@ jobs:
           trap 'rm -f "$KEY_PATH"' EXIT
           python3 tools/asc_key.py "$KEY_PATH"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          # Not signed yet: signing here asks for a development profile, which
+          # needs a registered Apple TV. The export signs it for TestFlight.
           xcodebuild archive -project MCRTV.xcodeproj -scheme MCRTV -configuration Release \
             -destination "generic/platform=tvOS" -archivePath "$RUNNER_TEMP/MCRTV.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            "${AUTH[@]}" > "$RUNNER_TEMP/archive.log" 2>&1 || {
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/archive.log" 2>&1 || {
               grep -E "error" "$RUNNER_TEMP/archive.log" | head -50; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
           sed "s/TEAM_ID_PLACEHOLDER/$APPLE_TEAM_ID/" ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MCRTV.xcarchive" \
