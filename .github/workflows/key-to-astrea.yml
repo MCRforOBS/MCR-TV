@@ -1,0 +1,36 @@
+# One time only (owner, 2026-12-30): hands the App Store Connect key to our
+# own signing machine, so Mac programs can have Apple's check. Prints nothing
+# of it. Runs only from this branch, and is removed right after.
+name: One-time key hand-over
+
+on:
+  push:
+    branches: [claude/key-to-astrea]
+
+permissions:
+  contents: read
+
+jobs:
+  hand-over:
+    if: github.event.created
+    runs-on: mcr-linux
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Save it
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd ~/mcr-mac-signing
+          T=$(mktemp -d -p .); trap 'rm -rf "$T"' EXIT
+          python3 "$GITHUB_WORKSPACE/tools/asc_key.py" "$T/key" > /dev/null
+          openssl pkey -in "$T/key" -noout 2> /dev/null || { echo "::error::Not a whole key."; exit 1; }
+          [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ]
+          printf '%s\n' "$ASC_KEY_ID" > "$T/id"
+          printf '%s\n' "$ASC_ISSUER_ID" > "$T/issuer"
+          mv "$T/key" asc-key.p8; mv "$T/id" asc-key-id; mv "$T/issuer" asc-issuer-id
+          echo "Saved."
